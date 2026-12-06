@@ -1,7 +1,11 @@
+const fs = require('fs');
+const path = require('path');
 const { num, ids, groupInfo } = require('./lib');
 const metaAI = require('./meta');
 const { download, search } = require('./download');
 const extra = require('./extra');
+const more = require('./more');
+const { sendWithButtons } = require('./buttons');
 
 const presence = new Map();
 
@@ -16,22 +20,50 @@ const table = (title, list) => [`╭────「 ${title} 」───┈⊷`
 
 const GROUPS = {
   GENERAL: ['menu', 'fullmenu', 'ping', 'alive', 'runtime', 'owner'],
-  GROUP: ['addmetaai', 'removemetaai', 'add', 'kick', 'promote', 'demote', 'mute', 'unmute', 'link', 'revoke', 'tagall', 'hidetag', 'listonline', 'groupinfo', 'del'],
-  DOWNLOAD: ['play', 'video', 'yts', 'download'],
-  TOOLS: ['sticker', 'toimg', 'calc', 'jid', 'time', 'dice', 'flip'],
+  GROUP: ['addmetaai', 'removemetaai', 'add', 'kick', 'promote', 'demote', 'mute', 'unmute', 'close', 'open', 'link', 'revoke', 'tagall', 'hidetag', 'listonline', 'groupinfo', 'groupname', 'gcdesc', 'del', 'poll', 'disap1', 'disap7', 'disap90', 'disapoff', 'approveall', 'rejectall', 'creategc'],
+  DOWNLOAD: ['play', 'video', 'yts', 'download', 'ytmp3', 'ytmp4', 'tiktok', 'tikaudio', 'igdl', 'fbdl', 'twtdl', 'soundcloud', 'bilibili', 'douyin', 'pinterest', 'threads', 'reddit', 'vimeo', 'aio', 'gitclone', 'npmdl'],
+  TOOLS: ['sticker', 'toimg', 'calc', 'jid', 'time', 'dice', 'flip', 'password', 'base64', 'unbase64', 'sha256', 'reverse', 'upper', 'lower', 'length', 'random', 'pick'],
+  OWNER: ['restart', 'stats', 'mode', 'block', 'unblock', 'join', 'leave', 'setbio'],
 };
 
-const menu = async ({ sock, m, prefix }, full) => {
-  const body = full
-    ? Object.entries(GROUPS).map(([t, l]) => table(t, l.map((c) => prefix + c))).join('\n\n')
-    : table('MENU', Object.keys(GROUPS).map((t) => t.toLowerCase())) + `\n\nSend ${prefix}fullmenu for all commands`;
-  await sock.sendMessage(m.key.remoteJid, { text: `⚡ *ADEZ NEXUS* ⚡\nOwner: Arnold Adez\n\n${body}\n\nChannel: https://whatsapp.com/channel/0029Vb8N0xYLikgHxdGh790m\n_POWERED BY ADEZ TECH_` }, { quoted: m });
-};
+const FOOTER = '> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐀𝐃𝐄𝐙 𝐓𝐄𝐂𝐇';
+
+function greeting() {
+  const h = Number(new Date().toLocaleString('en-GB', { timeZone: 'Africa/Nairobi', hour: '2-digit', hourCycle: 'h23' }));
+  if (h >= 5 && h < 12) return 'Good morning';
+  if (h >= 12 && h < 17) return 'Good afternoon';
+  if (h >= 17 && h < 21) return 'Good evening';
+  return 'Good night';
+}
+
+const menuButtons = (prefix) => [['📜 Full Menu', `${prefix}fullmenu`], ['👥 Group', `${prefix}groupmenu`], ['🎬 Download', `${prefix}downloadmenu`], ['🔧 Tools', `${prefix}toolsmenu`], ['🏓 Ping', `${prefix}ping`]];
+
+// view: 'menu' (categories), 'full' (every table) or a category name
+async function menu({ sock, m, prefix, mode }, view) {
+  const user = m.key.fromMe ? sock.user.id : m.key.participant || m.key.remoteJid;
+  const total = Object.values(GROUPS).flat().length;
+  const head = ['╭─❏ 「 Mᴇɴᴜ 」', '│', `│ ${greeting()}, @${num(user)}`, '│', '│ Bot: ADEZ NEXUS', '│ Owner: Arnold Adez', `│ Prefix: ${prefix}`, `│ Mode: ${mode}`, `│ Commands: ${total}`, '╰───────────────'].join('\n');
+  const tableOf = (t) => table(t, GROUPS[t].map((c) => prefix + c));
+  let body;
+  if (view === 'menu') body = table('CATEGORIES', [...Object.keys(GROUPS).map((t) => `${prefix}${t.toLowerCase()}menu`), `${prefix}fullmenu`]);
+  else if (view === 'full') body = Object.keys(GROUPS).map(tableOf).join('\n\n');
+  else body = tableOf(view);
+  const text = `${head}\n\n${body}\n${FOOTER}`;
+  const mentions = [`${num(user)}@${user.split('@')[1]}`];
+  const quoted = { quoted: m };
+  if (view === 'menu') {
+    await sendWithButtons(sock, m.key.remoteJid, { image: fs.readFileSync(path.join(__dirname, 'bot.jpg')), text, mentions, quoted: m, buttons: menuButtons(prefix) });
+  } else {
+    await sock.sendMessage(m.key.remoteJid, { text, mentions }, quoted);
+  }
+}
 
 const commands = {
   ...extra,
-  menu: (c) => menu(c, false),
-  fullmenu: (c) => menu(c, true),
+  ...more,
+  menu: (c) => menu(c, 'menu'),
+  fullmenu: (c) => menu(c, 'full'),
+  ...Object.fromEntries(Object.keys(GROUPS).map((t) => [`${t.toLowerCase()}menu`, (c) => menu(c, t)])),
   ping: ({ m }) => [`Pong! ${Math.max(0, Date.now() - Number(m.messageTimestamp) * 1000)} ms`],
   addmetaai: (c) => metaAI(c, 'add'),
   removemetaai: (c) => metaAI(c, 'remove'),
@@ -84,4 +116,4 @@ function trackPresence(sock) {
   });
 }
 
-module.exports = { commands, trackPresence };
+module.exports = { commands, trackPresence, menuButtons };

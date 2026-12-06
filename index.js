@@ -3,14 +3,19 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 const pino = require('pino');
-const { commands, trackPresence } = require('./commands');
+const { commands, trackPresence, menuButtons } = require('./commands');
+const { tapped, sendWithButtons } = require('./buttons');
 
 const OWNER = process.env.OWNER_NUMBER || '254111783552';
 const PREFIX = process.env.PREFIX || '.';
 const MODE = process.env.MODE || 'private';
+const settings = { mode: MODE };
 const AUTH = path.join(__dirname, 'session');
 
-const box = (lines) => `╭───『 ⚡ ADEZ NEXUS ⚡ 』\n${lines.map((l) => `│ ${l}`).join('\n')}\n╰───────────────\n_POWERED BY ADEZ TECH_`;
+const box = (lines, title = 'ADEZ NEXUS') => {
+  const body = lines.join('\n').split('\n').map((l) => `│ ${l}`).join('\n');
+  return `╭─❏ 「 ${title.toUpperCase()} 」\n│\n${body}\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐀𝐃𝐄𝐙 𝐓𝐄𝐂𝐇`;
+};
 
 function loadSession() {
   if (fs.existsSync(path.join(AUTH, 'creds.json'))) return;
@@ -37,7 +42,11 @@ async function start() {
       if (!announced) {
         announced = true;
         const self = `${sock.user.id.split(':')[0].split('@')[0]}@s.whatsapp.net`;
-        await sock.sendMessage(self, { text: box(['Status: CONNECTED ✅', `Prefix: ${PREFIX}`]) }).catch(console.error);
+        await sendWithButtons(sock, self, {
+          image: fs.readFileSync(path.join(__dirname, 'bot.jpg')),
+          text: box(['Status: CONNECTED ✅', `Mode: ${MODE}`, `Prefix: ${PREFIX}`], 'Connected'),
+          buttons: [['📜 Menu', `${PREFIX}menu`], ['🏓 Ping', `${PREFIX}ping`], ['👤 Owner', `${PREFIX}owner`]],
+        }).catch(console.error);
       }
     } else if (connection === 'close') {
       if (lastDisconnect?.error?.output?.statusCode === DisconnectReason.loggedOut) {
@@ -55,12 +64,12 @@ async function start() {
       if (type !== 'notify' && !(m.key.fromMe && recent)) continue;
       // Unwrap disappearing messages
       if (m.message?.ephemeralMessage) m.message = m.message.ephemeralMessage.message;
-      const text = m.message?.conversation || m.message?.extendedTextMessage?.text || m.message?.imageMessage?.caption || m.message?.videoMessage?.caption || '';
+      const text = tapped(m.message) || m.message?.conversation || m.message?.extendedTextMessage?.text || m.message?.imageMessage?.caption || m.message?.videoMessage?.caption || '';
       if (!text.startsWith(PREFIX)) continue;
       const [first, ...args] = text.slice(PREFIX.length).trim().split(/\s+/);
       const sender = [m.key.participant, m.key.participantPn, m.key.participantAlt, m.key.remoteJid, m.key.remoteJidAlt, m.key.senderPn].filter(Boolean).map((j) => j.endsWith('@g.us') ? '' : j.split('@')[0].split(':')[0]);
       const isOwner = !!m.key.fromMe || sender.includes(OWNER);
-      if (MODE === 'private' && !isOwner) continue;
+      if (settings.mode === 'private' && !isOwner) continue;
       const name = first.toLowerCase();
       if (!Object.hasOwn(commands, name)) continue;
       console.log('Command:', name);
@@ -68,14 +77,14 @@ async function start() {
       let lines;
       let emoji = '✅';
       try {
-        lines = await commands[name]({ sock, m, args, owner: OWNER, isOwner, prefix: PREFIX });
+        lines = await commands[name]({ sock, m, args, owner: OWNER, isOwner, prefix: PREFIX, mode: settings.mode, settings });
       } catch (e) {
         console.error(name, e.message);
         lines = [`❌ ${e.message}`];
         emoji = '❌';
       }
       await react(emoji);
-      if (lines) await sock.sendMessage(m.key.remoteJid, { text: box(lines) }, { quoted: m }).catch(console.error);
+      if (lines) await sock.sendMessage(m.key.remoteJid, { text: box(lines, name) }, { quoted: m }).catch(console.error);
     }
   });
 }
