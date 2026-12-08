@@ -6,6 +6,16 @@ const pino = require('pino');
 const { commands, trackPresence, menuButtons } = require('./commands');
 const { tapped, sendWithButtons } = require('./buttons');
 
+// Hide noisy libsignal messages (harmless "Closing session", Bad MAC, etc.)
+const hide = /Closing (open )?session|Removing old closed session|Opening session|Failed to decrypt|Session error|Bad MAC/;
+for (const k of ['log', 'info', 'warn', 'error']) {
+  const orig = console[k].bind(console);
+  console[k] = (...a) => {
+    if (typeof a[0] === 'string' && hide.test(a[0])) return;
+    orig(...a);
+  };
+}
+
 // Baileys can throw from background tasks after a socket closes; never let that kill the bot
 process.on('unhandledRejection', (err) => console.error('Unhandled rejection:', err?.message || err));
 process.on('uncaughtException', (err) => console.error('Uncaught exception:', err?.message || err));
