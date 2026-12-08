@@ -42,7 +42,7 @@ const menuButtons = (prefix) => [['📜 Full Menu', `${prefix}fullmenu`], ['👥
 async function menu({ sock, m, prefix, mode }, view) {
   const user = m.key.fromMe ? sock.user.id : m.key.participant || m.key.remoteJid;
   const total = Object.values(GROUPS).flat().length;
-  const head = ['╭─❏ 「 Mᴇɴᴜ 」', '│', `│ ${greeting()}, @${num(user)}`, '│', '│ Bot: ADEZ NEXUS', '│ Owner: Arnold Adez', `│ Prefix: ${prefix}`, `│ Mode: ${mode}`, `│ Commands: ${total}`, '╰───────────────'].join('\n');
+  const head = ['╭─❏ 「 Mᴇɴᴜ 」', '│', `│ ${greeting()}, @${num(user)}`, '│', '│ Bot: DJ KLINETON.v.1', '│ Owner: Arnold Adez', `│ Prefix: ${prefix}`, `│ Mode: ${mode}`, `│ Commands: ${total}`, '╰───────────────'].join('\n');
   const tableOf = (t) => table(t, GROUPS[t].map((c) => prefix + c));
   let body;
   if (view === 'menu') body = table('CATEGORIES', [...Object.keys(GROUPS).map((t) => `${prefix}${t.toLowerCase()}menu`), `${prefix}fullmenu`]);

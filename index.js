@@ -12,7 +12,7 @@ const MODE = process.env.MODE || 'private';
 const settings = { mode: MODE };
 const AUTH = path.join(__dirname, 'session');
 
-const box = (lines, title = 'ADEZ NEXUS') => {
+const box = (lines, title = 'DJ KLINETON.v.1') => {
   const body = lines.join('\n').split('\n').map((l) => `│ ${l}`).join('\n');
   return `╭─❏ 「 ${title.toUpperCase()} 」\n│\n${body}\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐀𝐃𝐄𝐙 𝐓𝐄𝐂𝐇`;
 };
@@ -20,7 +20,7 @@ const box = (lines, title = 'ADEZ NEXUS') => {
 function loadSession() {
   if (fs.existsSync(path.join(AUTH, 'creds.json'))) return;
   const [head, data] = (process.env.SESSION || '').trim().split(';;;');
-  if (head !== 'ADEZ' || !data) throw new Error('Set SESSION to the ADEZ;;;... text from your pair site');
+  if (!['KLINETON', 'ADEZ'].includes(head) || !data) throw new Error('Set SESSION to the KLINETON;;;... text from your pair site');
   const archive = JSON.parse(zlib.gunzipSync(Buffer.from(data, 'base64')).toString());
   fs.mkdirSync(AUTH, { recursive: true });
   fs.writeFileSync(path.join(AUTH, 'creds.json'), Buffer.from(archive.files['creds.json'], 'base64'));
@@ -39,7 +39,7 @@ async function start() {
   sock.ev.on('connection.update', async ({ connection, lastDisconnect }) => {
     if (connection) console.log('Connection:', connection, connection === 'close' ? `code ${lastDisconnect?.error?.output?.statusCode} ${lastDisconnect?.error?.message || ''}` : '');
     if (connection === 'open') {
-      console.log('ADEZ NEXUS connected');
+      console.log('DJ KLINETON.v.1 connected');
       if (!announced) {
         announced = true;
         const self = `${sock.user.id.split(':')[0].split('@')[0]}@s.whatsapp.net`;
@@ -91,7 +91,7 @@ async function start() {
 }
 
 const app = express();
-app.get('/', (_, res) => res.send('ADEZ NEXUS is running'));
+app.get('/', (_, res) => res.send('DJ KLINETON.v.1 is running'));
 app.get('/health', (_, res) => res.json({ status: 'ok', uptime: Math.floor(process.uptime()) }));
 app.listen(process.env.PORT || 3000);
 

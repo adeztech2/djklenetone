@@ -1,6 +1,6 @@
-// One message with picture, text and tappable buttons (like adezX).
+// One message with picture, text and tappable buttons .
 // If WhatsApp or the library refuses it, the caller falls back to picture + text.
-async function sendCard(sock, jid, { image, text, footer = 'POWERED BY ADEZ TECH', buttons, quoted, mentions = [] }) {
+async function sendCard(sock, jid, { image, text, footer = 'POWERED BY DJ KLINETON', buttons, quoted, mentions = [] }) {
   const { generateWAMessageFromContent, prepareWAMessageMedia } = await import('@whiskeysockets/baileys');
   const header = image
     ? { hasMediaAttachment: true, ...(await prepareWAMessageMedia({ image }, { upload: sock.waUploadToServer })) }

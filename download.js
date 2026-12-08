@@ -77,8 +77,8 @@ async function download({ sock, m }, input, type, { site, searchOk = false } = {
       const ext = path.extname(file).toLowerCase();
       let content;
       if (ext === '.mp3') content = { audio: data, mimetype: 'audio/mpeg' };
-      else if (ext === '.mp4') content = { video: data, mimetype: 'video/mp4', caption: 'POWERED BY ADEZ TECH' };
-      else if (IMAGES.includes(ext)) content = { image: data, caption: 'POWERED BY ADEZ TECH' };
+      else if (ext === '.mp4') content = { video: data, mimetype: 'video/mp4', caption: 'POWERED BY DJ KLINETON' };
+      else if (IMAGES.includes(ext)) content = { image: data, caption: 'POWERED BY DJ KLINETON' };
       else content = { document: data, mimetype: 'application/octet-stream', fileName: file };
       await sock.sendMessage(m.key.remoteJid, content, { quoted: m });
     } finally {
