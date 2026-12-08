@@ -37,6 +37,7 @@ async function start() {
   trackPresence(sock);
 
   sock.ev.on('connection.update', async ({ connection, lastDisconnect }) => {
+    if (connection) console.log('Connection:', connection, connection === 'close' ? `code ${lastDisconnect?.error?.output?.statusCode} ${lastDisconnect?.error?.message || ''}` : '');
     if (connection === 'open') {
       console.log('ADEZ NEXUS connected');
       if (!announced) {
@@ -106,3 +107,4 @@ if (URL_BASE) {
 
 loadSession();
 start().catch((e) => { console.error(e); process.exit(1); });
+          
