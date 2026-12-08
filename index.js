@@ -6,6 +6,10 @@ const pino = require('pino');
 const { commands, trackPresence, menuButtons } = require('./commands');
 const { tapped, sendWithButtons } = require('./buttons');
 
+// Baileys can throw from background tasks after a socket closes; never let that kill the bot
+process.on('unhandledRejection', (err) => console.error('Unhandled rejection:', err?.message || err));
+process.on('uncaughtException', (err) => console.error('Uncaught exception:', err?.message || err));
+
 const OWNER = process.env.OWNER_NUMBER || '254111783552';
 const PREFIX = process.env.PREFIX || '.';
 const MODE = process.env.MODE || 'private';
@@ -29,7 +33,13 @@ function loadSession() {
 let announced = false;
 
 async function start() {
-  const { default: makeWASocket, useMultiFileAuthState, fetchLatestBaileysVersion, DisconnectReason } = await import('@whiskeysockets/baileys');
+  const {
+    default: makeWASocket,
+    useMultiFileAuthState,
+    fetchLatestBaileysVersion,
+    DisconnectReason,
+    jidNormalizedUser
+  } = await import('@whiskeysockets/baileys');
   const { state, saveCreds } = await useMultiFileAuthState(AUTH);
   const { version } = await fetchLatestBaileysVersion();
   const sock = makeWASocket({ version, auth: state, logger: pino({ level: 'silent' }), markOnlineOnConnect: false });
@@ -42,12 +52,25 @@ async function start() {
       console.log('DJ KLINETON.v.1 connected');
       if (!announced) {
         announced = true;
-        const self = `${sock.user.id.split(':')[0].split('@')[0]}@s.whatsapp.net`;
-        await sendWithButtons(sock, self, {
-          image: fs.readFileSync(path.join(__dirname, 'bot.jpg')),
-          text: box(['Status: CONNECTED ✅', `Mode: ${MODE}`, `Prefix: ${PREFIX}`], 'Connected'),
-          buttons: [['📜 Menu', `${PREFIX}menu`], ['🏓 Ping', `${PREFIX}ping`], ['👤 Owner', `${PREFIX}owner`]],
-        }).catch(console.error);
+        try {
+          // Give WhatsApp a moment to finish syncing before the first send
+          await new Promise((r) => setTimeout(r, 5000));
+          const self = jidNormalizedUser(sock.user.id);
+          const connectedText = box(['Status: CONNECTED ✅', `Mode: ${MODE}`, `Prefix: ${PREFIX}`], 'Connected');
+          try {
+            await sendWithButtons(sock, self, {
+              image: fs.readFileSync(path.join(__dirname, 'bot.jpg')),
+              text: connectedText,
+              buttons: [['📜 Menu', `${PREFIX}menu`], ['🏓 Ping', `${PREFIX}ping`], ['👤 Owner', `${PREFIX}owner`]],
+            });
+          } catch (e) {
+            // Buttons are often rejected by WhatsApp; fall back to plain text
+            console.error('Announce with buttons failed:', e?.message);
+            await sock.sendMessage(self, { text: connectedText });
+          }
+        } catch (e) {
+          console.error('Announce failed:', e?.message);
+        }
       }
     } else if (connection === 'close') {
       if (lastDisconnect?.error?.output?.statusCode === DisconnectReason.loggedOut) {
@@ -107,4 +130,3 @@ if (URL_BASE) {
 
 loadSession();
 start().catch((e) => { console.error(e); process.exit(1); });
-          
